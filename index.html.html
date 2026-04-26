@@ -1,0 +1,1394 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>Mecânico Rural IA</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js">
+    </script>
+    <style>
+        :root {
+            --verde-escuro: #0a1f14;
+            --verde-medio: #143727;
+            --verde-claro: #1e4d35;
+            --verde-destaque: #2d8a56;
+            --verde-neon: #3cb371;
+            --preto: #050505;
+            --preto-suave: #0f0f0f;
+            --cinza-escuro: #1c1c1e;
+            --cinza-medio: #2c2c2e;
+            --cinza-claro: #8e8e93;
+            --amarelo: #f5a623;
+            --amarelo-claro: #ffc043;
+            --amarelo-queimado: #e8961a;
+            --branco: #f2f2f7;
+            --branco-puro: #ffffff;
+            --vermelho: #e74c3c;
+            --verde-sucesso: #2ecc71;
+            --sombra-card: 0 8px 32px rgba(0, 0, 0, 0.6);
+            --sombra-btn: 0 6px 20px rgba(245, 166, 35, 0.35);
+            --raio: 20px;
+            --raio-sm: 14px;
+            --transicao: 0.3s cubic-bezier(0.25, 0.8, 0.25, 1.2);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            font-family: 'Inter', 'Segoe UI', system-ui, -apple-system, sans-serif;
+            background: #000;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            -webkit-tap-highlight-color: transparent;
+            user-select: none;
+            -webkit-user-select: none;
+            letter-spacing: -0.2px;
+        }
+        .app-container {
+            width: 100%;
+            height: 100vh;
+            background: var(--preto-suave);
+            display: flex;
+            flex-direction: column;
+            position: relative;
+            overflow: hidden;
+        }
+        .app-header {
+            background: linear-gradient(160deg, #0d2818 0%, #1b4d34 50%, #0f2a1b 100%);
+            padding: 16px 24px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            z-index: 100;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+            flex-shrink: 0;
+            min-height: 64px;
+            backdrop-filter: blur(10px);
+        }
+        .header-left {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+        }
+        .header-logo {
+            width: 44px;
+            height: 44px;
+            background: linear-gradient(135deg, var(--amarelo), var(--amarelo-queimado));
+            border-radius: 14px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 24px;
+            font-weight: 900;
+            color: #1a1a1a;
+            box-shadow: 0 4px 16px rgba(245, 166, 35, 0.4);
+        }
+        .header-title {
+            color: var(--branco-puro);
+            font-weight: 800;
+            font-size: 1.1rem;
+            line-height: 1.2;
+        }
+        .header-subtitle {
+            color: var(--amarelo-claro);
+            font-size: 0.7rem;
+            font-weight: 500;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            opacity: 0.9;
+        }
+        .header-actions {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+        }
+        .header-btn {
+            background: rgba(255, 255, 255, 0.06);
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            color: var(--branco-puro);
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            cursor: pointer;
+            font-size: 18px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: var(--transicao);
+            backdrop-filter: blur(10px);
+        }
+        .header-btn:hover {
+            background: rgba(255, 255, 255, 0.15);
+            transform: scale(1.05);
+        }
+        .badge-dot {
+            position: relative;
+        }
+        .badge-dot::after {
+            content: '';
+            position: absolute;
+            top: 6px;
+            right: 6px;
+            width: 10px;
+            height: 10px;
+            background: var(--amarelo);
+            border-radius: 50%;
+            border: 2px solid #0d2818;
+            box-shadow: 0 0 10px rgba(245, 166, 35, 0.6);
+        }
+        .ia-status {
+            background: linear-gradient(135deg, #1a3a5c, #1e4d6e);
+            color: #93c5fd;
+            font-size: 0.7rem;
+            padding: 6px 18px;
+            text-align: center;
+            font-weight: 600;
+            flex-shrink: 0;
+            letter-spacing: 0.5px;
+        }
+        .ia-status.conectado {
+            background: linear-gradient(135deg, #0f3d24, #1a5c3a);
+            color: #6ee7b7;
+        }
+        .main-content {
+            flex: 1;
+            overflow-y: auto;
+            padding: 20px;
+            background: var(--preto-suave);
+        }
+        .screen {
+            display: none;
+            animation: fadeSlideIn 0.4s ease;
+        }
+        .screen.active {
+            display: block;
+        }
+        @keyframes fadeSlideIn {
+            from {
+                opacity: 0;
+                transform: translateY(16px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+        @keyframes logoGlow {
+            0%,
+            100% {
+                transform: rotate(0deg);
+                opacity: 0.5;
+            }
+            50% {
+                transform: rotate(180deg);
+                opacity: 1;
+            }
+        }
+        .bottom-nav {
+            background: var(--preto);
+            display: flex;
+            justify-content: space-around;
+            align-items: center;
+            padding: 10px 8px 16px;
+            border-top: 1px solid rgba(255, 255, 255, 0.06);
+            flex-shrink: 0;
+            z-index: 100;
+            backdrop-filter: blur(20px);
+        }
+        .nav-item {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 5px;
+            cursor: pointer;
+            color: var(--cinza-claro);
+            transition: var(--transicao);
+            padding: 8px 12px;
+            border-radius: 16px;
+            font-size: 0.7rem;
+            font-weight: 600;
+            min-width: 56px;
+            text-align: center;
+            background: transparent;
+            border: none;
+            outline: none;
+            letter-spacing: 0.2px;
+        }
+        .nav-item .nav-icon {
+            font-size: 1.5rem;
+            transition: var(--transicao);
+        }
+        .nav-item.active {
+            color: var(--amarelo);
+            background: rgba(245, 166, 35, 0.1);
+            transform: translateY(-2px);
+        }
+        .nav-item:active {
+            transform: scale(0.92);
+        }
+        .card {
+            background: var(--cinza-escuro);
+            border-radius: var(--raio);
+            padding: 20px;
+            margin-bottom: 14px;
+            border: 1px solid rgba(255, 255, 255, 0.04);
+            position: relative;
+            box-shadow: var(--sombra-card);
+            transition: var(--transicao);
+        }
+        .card:hover {
+            border-color: rgba(255, 255, 255, 0.1);
+            transform: translateY(-2px);
+        }
+        .card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+        }
+        .card-title {
+            color: var(--branco-puro);
+            font-weight: 700;
+            font-size: 1rem;
+        }
+        .card-badge {
+            font-size: 0.7rem;
+            padding: 5px 12px;
+            border-radius: 20px;
+            font-weight: 700;
+            letter-spacing: 0.3px;
+        }
+        .badge-alta {
+            background: #4a1515;
+            color: #ff8a8a;
+            border: 1px solid #ff4d4d;
+        }
+        .badge-media {
+            background: #4a3515;
+            color: #ffd68a;
+            border: 1px solid #ffb84d;
+        }
+        .badge-baixa {
+            background: #153a1a;
+            color: #8aff8a;
+            border: 1px solid #4dff4d;
+        }
+        .badge-info {
+            background: #152a4a;
+            color: #8ac4ff;
+            border: 1px solid #4d9fff;
+        }
+        .badge-success {
+            background: #153a1a;
+            color: #8aff8a;
+            border: 1px solid #4dff4d;
+        }
+        .badge-pendente {
+            background: #4a3515;
+            color: #ffd68a;
+            border: 1px solid #ffb84d;
+        }
+        .card-text {
+            color: var(--cinza-claro);
+            font-size: 0.85rem;
+            line-height: 1.6;
+        }
+        .tag {
+            display: inline-block;
+            background: rgba(245, 166, 35, 0.15);
+            color: var(--amarelo-claro);
+            padding: 5px 12px;
+            border-radius: 14px;
+            font-size: 0.7rem;
+            font-weight: 600;
+            margin: 3px 4px 3px 0;
+            border: 1px solid rgba(245, 166, 35, 0.25);
+        }
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            padding: 14px 24px;
+            border-radius: 16px;
+            font-weight: 700;
+            font-size: 0.85rem;
+            cursor: pointer;
+            border: none;
+            transition: var(--transicao);
+            outline: none;
+            letter-spacing: 0.2px;
+        }
+        .btn:active {
+            transform: scale(0.95);
+        }
+        .btn-primary {
+            background: linear-gradient(135deg, var(--amarelo), var(--amarelo-queimado));
+            color: #1a1a1a;
+            box-shadow: var(--sombra-btn);
+        }
+        .btn-primary:hover {
+            box-shadow: 0 8px 28px rgba(245, 166, 35, 0.5);
+            transform: translateY(-2px);
+        }
+        .btn-outline {
+            background: transparent;
+            border: 2px solid var(--verde-destaque);
+            color: var(--verde-neon);
+        }
+        .btn-outline:hover {
+            background: rgba(60, 179, 113, 0.1);
+        }
+        .btn-sm {
+            padding: 8px 16px;
+            font-size: 0.75rem;
+            border-radius: 14px;
+        }
+        .btn-xs {
+            padding: 5px 12px;
+            font-size: 0.7rem;
+            border-radius: 12px;
+        }
+        .btn-block {
+            width: 100%;
+            justify-content: center;
+        }
+        .btn-danger {
+            background: var(--vermelho);
+            color: #fff;
+        }
+        .btn-success {
+            background: var(--verde-sucesso);
+            color: #fff;
+        }
+        .btn-whatsapp {
+            background: #25D366;
+            color: #fff;
+            box-shadow: 0 6px 20px rgba(37, 211, 102, 0.3);
+        }
+        .btn-voice {
+            background: var(--verde-medio);
+            color: #fff;
+            border-radius: 50%;
+            width: 52px;
+            height: 52px;
+            padding: 0;
+            font-size: 1.4rem;
+            box-shadow: 0 4px 16px rgba(45, 106, 79, 0.5);
+        }
+        .btn-voice:hover {
+            transform: scale(1.08);
+        }
+        .input-group {
+            margin-bottom: 16px;
+        }
+        .input-label {
+            color: var(--cinza-claro);
+            font-size: 0.7rem;
+            font-weight: 700;
+            margin-bottom: 6px;
+            display: block;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+        .input-field {
+            width: 100%;
+            padding: 14px 18px;
+            border-radius: var(--raio-sm);
+            border: 2px solid var(--cinza-medio);
+            background: var(--preto);
+            color: var(--branco-puro);
+            font-size: 0.9rem;
+            outline: none;
+            font-family: inherit;
+            transition: var(--transicao);
+            margin-bottom: 10px;
+        }
+        .input-field:focus {
+            border-color: var(--amarelo);
+            box-shadow: 0 0 0 4px rgba(245, 166, 35, 0.1);
+        }
+        textarea.input-field {
+            resize: vertical;
+            min-height: 90px;
+        }
+        select.input-field {
+            appearance: none;
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath d='M6 8L1 3h10z' fill='%23f5a623'/%3E%3C/svg%3E");
+            background-repeat: no-repeat;
+            background-position: right 16px center;
+            padding-right: 40px;
+        }
+        .grid-2 {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+            gap: 10px;
+        }
+        .grid-3 {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+            gap: 10px;
+        }
+        .dash-card {
+            background: var(--cinza-escuro);
+            border-radius: var(--raio);
+            padding: 18px 12px;
+            text-align: center;
+            cursor: pointer;
+            border: 1px solid rgba(255, 255, 255, 0.04);
+            transition: var(--transicao);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 8px;
+            box-shadow: 0 4px 16px rgba(0, 0, 0, 0.3);
+        }
+        .dash-card:hover {
+            border-color: var(--amarelo);
+            transform: translateY(-4px);
+            box-shadow: 0 12px 28px rgba(0, 0, 0, 0.5);
+        }
+        .dash-card .dash-icon {
+            font-size: 2.4rem;
+        }
+        .dash-card .dash-label {
+            color: var(--branco-puro);
+            font-weight: 600;
+            font-size: 0.78rem;
+        }
+        .dash-card .dash-count {
+            color: var(--amarelo-claro);
+            font-weight: 800;
+            font-size: 0.9rem;
+        }
+        .section-title {
+            color: var(--branco-puro);
+            font-weight: 800;
+            font-size: 1.1rem;
+            margin: 20px 0 12px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .section-title::before {
+            content: '';
+            width: 5px;
+            height: 24px;
+            background: linear-gradient(180deg, var(--amarelo), var(--amarelo-queimado));
+            border-radius: 3px;
+            box-shadow: 0 0 12px rgba(245, 166, 35, 0.5);
+        }
+        .list-item {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            padding: 16px;
+            background: var(--cinza-escuro);
+            border-radius: var(--raio-sm);
+            margin-bottom: 8px;
+            cursor: pointer;
+            border: 1px solid rgba(255, 255, 255, 0.03);
+            transition: var(--transicao);
+        }
+        .list-item:hover {
+            border-color: var(--verde-destaque);
+            background: var(--cinza-medio);
+        }
+        .list-icon {
+            width: 48px;
+            height: 48px;
+            border-radius: 14px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.6rem;
+            flex-shrink: 0;
+        }
+        .icon-trator {
+            background: linear-gradient(135deg, #1b4332, #2d6a4f);
+            color: #86efac;
+        }
+        .icon-colheitadeira {
+            background: linear-gradient(135deg, #3b1f0b, #5c3616);
+            color: #fcd34d;
+        }
+        .icon-pulverizador {
+            background: linear-gradient(135deg, #1e3a5f, #2c5282);
+            color: #93c5fd;
+        }
+        .icon-plantadeira {
+            background: linear-gradient(135deg, #3b0a1f, #5c1a3a);
+            color: #f9a8d4;
+        }
+        .list-info {
+            flex: 1;
+        }
+        .list-name {
+            color: var(--branco-puro);
+            font-weight: 700;
+            font-size: 0.95rem;
+        }
+        .list-detail {
+            color: var(--cinza-claro);
+            font-size: 0.75rem;
+            margin-top: 2px;
+        }
+        .delete-btn {
+            background: rgba(231, 76, 60, 0.15);
+            border: none;
+            color: #ff6b6b;
+            font-size: 1.2rem;
+            cursor: pointer;
+            padding: 8px;
+            border-radius: 10px;
+            transition: var(--transicao);
+        }
+        .delete-btn:hover {
+            background: rgba(231, 76, 60, 0.3);
+        }
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.85);
+            z-index: 200;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            backdrop-filter: blur(6px);
+        }
+        .modal-overlay.show {
+            display: flex;
+        }
+        .modal-sheet {
+            background: var(--cinza-escuro);
+            width: 92%;
+            max-width: 520px;
+            border-radius: 24px;
+            padding: 24px;
+            max-height: 85vh;
+            overflow-y: auto;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.7);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            animation: modalIn 0.35s ease;
+        }
+        @keyframes modalIn {
+            from {
+                transform: scale(0.9);
+                opacity: 0;
+            }
+            to {
+                transform: scale(1);
+                opacity: 1;
+            }
+        }
+        .modal-title {
+            color: var(--branco-puro);
+            font-weight: 800;
+            font-size: 1.2rem;
+            margin-bottom: 20px;
+            text-align: center;
+        }
+        .result-block {
+            background: var(--preto);
+            border-radius: var(--raio);
+            padding: 18px;
+            margin-top: 14px;
+            border-left: 4px solid var(--amarelo);
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.4);
+        }
+        .toast {
+            position: fixed;
+            bottom: 120px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: var(--verde-destaque);
+            color: #fff;
+            padding: 12px 24px;
+            border-radius: 30px;
+            font-weight: 700;
+            z-index: 300;
+            opacity: 0;
+            transition: all 0.35s ease;
+            pointer-events: none;
+            box-shadow: 0 8px 28px rgba(0, 0, 0, 0.6);
+        }
+        .toast.show {
+            opacity: 1;
+            transform: translateX(-50%) translateY(-8px);
+        }
+        @media (min-width: 768px) {
+            .main-content {
+                display: grid;
+                grid-template-columns: repeat(auto-fit, minmax(380px, 1fr));
+                align-content: start;
+            }
+            .grid-3 {
+                grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="app-container" id="appContainer">
+        <div class="ia-status local" id="iaStatusBar">🧠 IA Local (offline)</div>
+        <header class="app-header">
+            <div class="header-left">
+                <div class="header-logo">⚙️</div>
+                <div>
+                    <div class="header-title">Mecânico Rural IA</div>
+                    <div class="header-subtitle">Inteligência mecânica para o agro</div>
+                </div>
+            </div>
+            <div class="header-actions">
+                <button class="header-btn badge-dot" onclick="navigateTo('alertas')">🔔</button>
+            </div>
+        </header>
+        <div class="main-content" id="mainContent">
+            <!-- DASHBOARD -->
+            <div class="screen active" id="screen-dashboard">
+                <div style="margin-bottom:16px;">
+                    <span style="color:var(--cinza-claro);font-size:0.85rem;">👋 Bem-vindo de volta,</span>
+                    <span style="color:#fff;font-weight:800;font-size:1.1rem;display:block;">Mecânico</span>
+                </div>
+                <div class="grid-3" style="margin-bottom:18px;">
+                    <div class="dash-card" onclick="navigateTo('diagnostico')"><span class="dash-icon">🧠</span><span class="dash-label">Diagnóstico</span></div>
+                    <div class="dash-card" onclick="navigateTo('maquinas')"><span class="dash-icon">🚜</span><span class="dash-label">Máquinas</span><span class="dash-count" id="countMaquinas">0</span></div>
+                    <div class="dash-card" onclick="navigateTo('clientes')"><span class="dash-icon">👨‍🌾</span><span class="dash-label">Clientes</span><span class="dash-count" id="countClientes">0</span></div>
+                    <div class="dash-card" onclick="navigateTo('agenda')"><span class="dash-icon">📅</span><span class="dash-label">Agenda</span><span class="dash-count" id="countAgenda">0</span></div>
+                    <div class="dash-card" onclick="navigateTo('historico')"><span class="dash-icon">📋</span><span class="dash-label">Histórico</span></div>
+                    <div class="dash-card" onclick="navigateTo('recibo')"><span class="dash-icon">🧾</span><span class="dash-label">Recibo</span></div>
+                    <div class="dash-card" onclick="navigateTo('pecas')"><span class="dash-icon">🔩</span><span class="dash-label">Peças</span></div>
+                    <div class="dash-card" onclick="navigateTo('basedados')"><span class="dash-icon">📚</span><span class="dash-label">Base IA</span></div>
+                    <div class="dash-card" onclick="navigateTo('config')"><span class="dash-icon">⚙️</span><span class="dash-label">Config</span></div>
+                </div>
+                <div class="section-title">📊 Resumo Rápido</div>
+                <div class="card">
+                    <div style="display:flex;justify-content:space-around;text-align:center;">
+                        <div><span style="color:#fff;font-weight:800;font-size:1.4rem;" id="resumoMaquinas">0</span><br><span style="color:var(--cinza-claro);font-size:0.7rem;">Máquinas</span></div>
+                        <div><span style="color:#fff;font-weight:800;font-size:1.4rem;" id="resumoManutencoes">0</span><br><span style="color:var(--cinza-claro);font-size:0.7rem;">Manutenções</span></div>
+                        <div><span style="color:var(--amarelo);font-weight:800;font-size:1.4rem;" id="resumoAgenda">0</span><br><span style="color:var(--cinza-claro);font-size:0.7rem;">Agenda</span></div>
+                    </div>
+                </div>
+                <!-- LOGO MECÂNICO ADEMIR QUEIROZ -->
+                <div style="margin-top: 24px; text-align: center;">
+                    <div style="
+                        background: linear-gradient(135deg, #1a3a2a 0%, #0d2818 100%);
+                        border: 2px solid var(--amarelo);
+                        border-radius: 24px;
+                        padding: 24px 20px;
+                        display: inline-block;
+                        box-shadow: 0 8px 32px rgba(0,0,0,0.5), 0 0 40px rgba(245,166,35,0.15);
+                        position: relative;
+                        overflow: hidden;
+                    ">
+                        <div style="
+                            position: absolute;
+                            top: -50%;
+                            left: -50%;
+                            width: 200%;
+                            height: 200%;
+                            background: radial-gradient(circle, rgba(245,166,35,0.08) 0%, transparent 70%);
+                            animation: logoGlow 4s ease-in-out infinite;
+                        "></div>
+                        <div style="
+                            position: relative;
+                            z-index: 1;
+                            display: flex;
+                            align-items: center;
+                            justify-content: center;
+                            gap: 16px;
+                            flex-wrap: wrap;
+                        ">
+                            <div style="
+                                background: linear-gradient(135deg, var(--amarelo), var(--amarelo-queimado));
+                                border-radius: 20px;
+                                width: 56px;
+                                height: 56px;
+                                display: flex;
+                                align-items: center;
+                                justify-content: center;
+                                font-size: 32px;
+                                box-shadow: 0 6px 20px rgba(245,166,35,0.5);
+                                flex-shrink: 0;
+                            ">🔧</div>
+                            <div style="position: relative; z-index: 1; text-align: left;">
+                                <div style="
+                                    font-size: 1.3rem;
+                                    font-weight: 900;
+                                    color: var(--branco-puro);
+                                    letter-spacing: 1px;
+                                    line-height: 1.2;
+                                    text-shadow: 0 2px 8px rgba(0,0,0,0.6);
+                                ">MECÂNICO</div>
+                                <div style="
+                                    font-size: 1.1rem;
+                                    font-weight: 700;
+                                    color: var(--amarelo);
+                                    letter-spacing: 2px;
+                                    line-height: 1.3;
+                                ">ADEMIR QUEIROZ</div>
+                                <div style="
+                                    margin-top: 4px;
+                                    width: 60px;
+                                    height: 3px;
+                                    background: linear-gradient(90deg, var(--amarelo), transparent);
+                                    border-radius: 2px;
+                                "></div>
+                                <div style="
+                                    font-size: 0.6rem;
+                                    font-weight: 500;
+                                    color: var(--cinza-claro);
+                                    letter-spacing: 2px;
+                                    text-transform: uppercase;
+                                    margin-top: 4px;
+                                ">Especialista em Máquinas Agrícolas</div>
+                            </div>
+                        </div>
+                        <div style="
+                            position: absolute;
+                            bottom: 8px;
+                            right: 12px;
+                            font-size: 0.5rem;
+                            color: rgba(255,255,255,0.3);
+                            letter-spacing: 1px;
+                            z-index: 1;
+                        ">DESDE 2010</div>
+                    </div>
+                </div>
+            </div>
+            <!-- DEMAIS TELAS -->
+            <div class="screen" id="screen-diagnostico">
+                <h3 style="color:#fff;margin-bottom:8px;">🧠 Diagnóstico IA</h3>
+                <textarea class="input-field" id="diagnosticoTexto" placeholder="Descreva o problema detalhadamente..."></textarea>
+                <div style="display:flex;gap:10px;margin:10px 0;"><button class="btn btn-primary" onclick="analisarDiagnostico()">🔍 Analisar</button><button class="btn btn-voice" id="btnVoice" onclick="toggleVoice()">🎤</button></div>
+                <div id="resultadoDiagnostico"></div>
+            </div>
+            <div class="screen" id="screen-basedados">
+                <div style="display:flex;justify-content:space-between;align-items:center;"><h3 style="color:#fff;">📚 Base IA</h3><button class="btn btn-primary btn-sm" onclick="abrirModalBase()">+ Adicionar</button></div>
+                <input type="text" class="input-field" id="buscaBase" placeholder="Buscar sintoma, máquina..." oninput="renderizarBase()">
+                <div id="listaBase"></div>
+            </div>
+            <div class="screen" id="screen-maquinas">
+                <div style="display:flex;justify-content:space-between;align-items:center;"><h3 style="color:#fff;">🚜 Máquinas</h3><button class="btn btn-primary btn-sm" onclick="abrirModalMaquina()">+ Adicionar</button></div>
+                <div class="grid-2" style="margin:12px 0;"><button class="btn btn-outline btn-sm" onclick="filtrarMaquinas('todos')">Todos</button><button class="btn btn-outline btn-sm" onclick="filtrarMaquinas('trator')">Tratores</button><button class="btn btn-outline btn-sm" onclick="filtrarMaquinas('colheitadeira')">Colheitadeiras</button><button class="btn btn-outline btn-sm" onclick="filtrarMaquinas('pulverizador')">Pulverizadores</button><button class="btn btn-outline btn-sm" onclick="filtrarMaquinas('plantadeira')">Plantadeiras</button></div>
+                <div id="listaMaquinas"></div>
+            </div>
+            <div class="screen" id="screen-historico"><h3 style="color:#fff;">📋 Histórico</h3><div id="listaHistorico"></div></div>
+            <div class="screen" id="screen-recibo">
+                <h3 style="color:#fff;">🧾 Recibo</h3>
+                <select class="input-field" id="recCliente"></select>
+                <select class="input-field" id="recMaquina"><option value="">— Máquina —</option></select>
+                <input type="date" class="input-field" id="recData">
+                <textarea class="input-field" id="recDescricao" placeholder="Serviço realizado..."></textarea>
+                <input type="number" class="input-field" id="recValor" placeholder="Valor R$" step="0.01">
+                <input type="text" class="input-field" id="recPecas" placeholder="Peças utilizadas">
+                <button class="btn btn-primary btn-block" onclick="gerarRecibo()">📄 Gerar PDF</button>
+                <button id="btnCompartilharRecibo" class="btn btn-whatsapp btn-block" style="margin-top:10px;display:none;" onclick="compartilharRecibo()">💚 Compartilhar WhatsApp</button>
+            </div>
+            <div class="screen" id="screen-pecas"><div style="display:flex;justify-content:space-between;align-items:center;"><h3 style="color:#fff;">🔩 Peças</h3><button class="btn btn-primary btn-sm" onclick="abrirModalPeca()">+ Adicionar</button></div><input type="text" class="input-field" id="buscaPeca" placeholder="Buscar..." oninput="filtrarPecas()"><div id="listaPecas"></div></div>
+            <div class="screen" id="screen-alertas"><h3 style="color:#fff;">⏰ Revisões</h3><div id="listaAlertas"></div></div>
+            <div class="screen" id="screen-clientes"><div style="display:flex;justify-content:space-between;align-items:center;"><h3 style="color:#fff;">👨‍🌾 Clientes</h3><button class="btn btn-primary btn-sm" onclick="abrirModalCliente()">+ Adicionar</button></div><div id="listaClientes"></div></div>
+            <div class="screen" id="screen-agenda"><div style="display:flex;justify-content:space-between;align-items:center;"><h3 style="color:#fff;">📅 Agenda</h3><button class="btn btn-primary btn-sm" onclick="abrirModalAgendamento()">+ Agendar</button></div><div id="listaAgenda"></div></div>
+            <div class="screen" id="screen-config"><h3 style="color:#fff;">⚙️ Configurações</h3><div class="card"><div class="card-title">🔑 API Gemini</div><input type="password" class="input-field" id="apiKeyInput" placeholder="Chave API..."><button class="btn btn-primary btn-sm" onclick="salvarApiKey()">💾 Salvar</button><button class="btn btn-outline btn-sm" style="margin-left:8px;" onclick="removerApiKey()">🗑️ Remover</button></div><button class="btn btn-outline btn-block" onclick="limparDados()">🗑️ Limpar Todos os Dados</button></div>
+        </div>
+        <nav class="bottom-nav" id="bottomNav">
+            <button class="nav-item active" data-screen="dashboard" onclick="navigateTo('dashboard')"><span class="nav-icon">🏠</span>Início</button>
+            <button class="nav-item" data-screen="diagnostico" onclick="navigateTo('diagnostico')"><span class="nav-icon">🧠</span>Diagnóstico</button>
+            <button class="nav-item" data-screen="maquinas" onclick="navigateTo('maquinas')"><span class="nav-icon">🚜</span>Máquinas</button>
+            <button class="nav-item" data-screen="agenda" onclick="navigateTo('agenda')"><span class="nav-icon">📅</span>Agenda</button>
+            <button class="nav-item" data-screen="recibo" onclick="navigateTo('recibo')"><span class="nav-icon">🧾</span>Recibo</button>
+            <button class="nav-item" data-screen="clientes" onclick="navigateTo('clientes')"><span class="nav-icon">👨‍🌾</span>Clientes</button>
+        </nav>
+    </div>
+    <!-- MODAIS -->
+    <div class="modal-overlay" id="modalMaquina"><div class="modal-sheet"><div class="modal-title">🚜 Máquina</div><input class="input-field" id="maqMarca" placeholder="Marca"><input class="input-field" id="maqModelo" placeholder="Modelo"><input class="input-field" id="maqAno" placeholder="Ano" type="number"><input class="input-field" id="maqHoras" placeholder="Horas" type="number"><select class="input-field" id="maqCategoria"><option value="trator">Trator</option><option value="colheitadeira">Colheitadeira</option><option value="pulverizador">Pulverizador</option><option value="plantadeira">Plantadeira</option></select><input class="input-field" id="maqProprietario" placeholder="Proprietário"><input type="hidden" id="maqEditIndex" value="-1"><button class="btn btn-primary btn-block" onclick="salvarMaquina()">💾 Salvar</button></div></div>
+    <div class="modal-overlay" id="modalCliente"><div class="modal-sheet"><div class="modal-title">👨‍🌾 Cliente</div><input class="input-field" id="cliNome" placeholder="Nome"><input class="input-field" id="cliPropriedade" placeholder="Propriedade"><input class="input-field" id="cliTelefone" placeholder="Telefone"><input class="input-field" id="cliLocalizacao" placeholder="Localização"><input type="hidden" id="cliEditIndex" value="-1"><button class="btn btn-primary btn-block" onclick="salvarCliente()">💾 Salvar</button></div></div>
+    <div class="modal-overlay" id="modalAgendamento"><div class="modal-sheet"><div class="modal-title">📅 Agendamento</div><input type="date" class="input-field" id="agdData"><input type="time" class="input-field" id="agdHora" value="08:00"><select class="input-field" id="agdCliente"></select><select class="input-field" id="agdMaquina"><option value="">— Nenhuma —</option></select><textarea class="input-field" id="agdObservacoes" placeholder="Observações"></textarea><input type="hidden" id="agdEditIndex" value="-1"><button class="btn btn-primary btn-block" onclick="salvarAgendamento()">💾 Salvar</button></div></div>
+    <div class="modal-overlay" id="modalPeca"><div class="modal-sheet"><div class="modal-title">🔩 Peça</div><input class="input-field" id="pecaCodigo" placeholder="Código"><input class="input-field" id="pecaNome" placeholder="Nome"><input class="input-field" id="pecaTipo" placeholder="Tipo"><input class="input-field" id="pecaModelo" placeholder="Máquina Compatível"><input class="input-field" id="pecaPreco" placeholder="Preço" type="number" step="0.01"><input class="input-field" id="pecaLocal" placeholder="Local de compra"><input type="hidden" id="pecaEditIndex" value="-1"><button class="btn btn-primary btn-block" onclick="salvarPeca()">💾 Salvar</button></div></div>
+    <div class="modal-overlay" id="modalBase"><div class="modal-sheet"><div class="modal-title">📚 Base de Conhecimento</div><input class="input-field" id="baseSintomas" placeholder="Sintomas (separados por vírgula)"><input class="input-field" id="baseMaquina" placeholder="Máquina (opcional)"><input class="input-field" id="baseCategoria" placeholder="Categoria"><textarea class="input-field" id="baseCausas" placeholder="Causas (separadas por |)"></textarea><input class="input-field" id="baseProbs" placeholder="Probabilidades (alta|média|baixa)"><textarea class="input-field" id="baseSolucoes" placeholder="Soluções (separadas por |)"></textarea><input class="input-field" id="basePecas" placeholder="Peças (separadas por |)"><input type="hidden" id="baseEditIndex" value="-1"><button class="btn btn-primary btn-block" onclick="salvarBase()">💾 Salvar</button></div></div>
+    <div class="toast" id="toast"></div>
+    <script>
+        const STATE_KEY = 'mecanico_rural_ia_data';
+        let appState = { maquinas: [], historico: [], clientes: [], agenda: [], pecas: [], baseConhecimento: [],
+            apiKey: '' };
+        const baseInicial = [
+            { sintomas: "perda de potência, morrendo, fraco, sem força", maquina: "tratores",
+                categoria: "Motor - Perda de Potência", causas: ["Filtro de combustível entupido",
+                    "Filtro de ar obstruído", "Bomba injetora desgastada"
+                ], probs: ["alta", "média", "média"], solucoes: ["Substituir filtro de combustível",
+                    "Limpar/substituir filtro de ar", "Testar pressão da bomba"
+                ], pecas: ["Filtro de combustível", "Filtro de ar", "Bomba injetora"] },
+            { sintomas: "superaquecendo, temperatura alta, fervendo, esquentando",
+                maquina: "tratores e colheitadeiras", categoria: "Motor - Superaquecimento", causas: [
+                    "Radiador obstruído", "Vazamento no arrefecimento", "Termostato travado"
+                ], probs: ["alta", "alta", "média"], solucoes: ["Limpar aletas do radiador",
+                    "Verificar mangueiras e bomba d'água", "Substituir termostato"
+                ], pecas: ["Radiador", "Mangueiras", "Termostato"] },
+            { sintomas: "fumaça preta, fumaça escura, excesso de fumaça", maquina: "tratores",
+                categoria: "Motor - Fumaça Preta", causas: ["Excesso de combustível", "Filtro de ar sujo",
+                    "Injetor pingando"
+                ], probs: ["alta", "média", "média"], solucoes: ["Regular bomba injetora", "Trocar filtro de ar",
+                    "Testar/substituir injetores"
+                ], pecas: ["Filtro de ar", "Injetores"] },
+            { sintomas: "fumaça branca, água no escape", maquina: "tratores", categoria: "Motor - Fumaça Branca",
+                causas: ["Água no combustível", "Junta do cabeçote queimada"], probs: ["alta", "média"],
+                solucoes: ["Drenar separador de água", "Verificar compressão"], pecas: ["Filtro separador",
+                    "Junta do cabeçote"
+                ] },
+            { sintomas: "embreagem patinando, marcha não engata, câmbio duro", maquina: "tratores",
+                categoria: "Transmissão", causas: ["Embreagem desgastada", "Óleo da transmissão baixo"],
+                probs: ["alta", "média"], solucoes: ["Substituir kit embreagem", "Completar/trocar óleo"],
+                pecas: ["Kit embreagem", "Óleo hidráulico"] },
+            { sintomas: "direção pesada, hidráulico lento, levante não sobe", maquina: "tratores",
+                categoria: "Hidráulico", causas: ["Nível de óleo baixo", "Filtro hidráulico entupido",
+                    "Bomba hidráulica desgastada"
+                ], probs: ["alta", "média", "baixa"], solucoes: ["Completar óleo", "Trocar filtro",
+                    "Testar pressão da bomba"
+                ], pecas: ["Óleo hidráulico", "Filtro hidráulico", "Bomba hidráulica"] },
+            { sintomas: "não dá partida, motor de arranque não gira, bateria descarrega", maquina: "todas",
+                categoria: "Elétrico", causas: ["Bateria descarregada", "Alternador não carrega",
+                    "Motor de partida travado"
+                ], probs: ["alta", "alta", "média"], solucoes: ["Recarregar/substituir bateria",
+                    "Testar alternador", "Verificar motor de partida"
+                ], pecas: ["Bateria", "Alternador", "Motor de partida"] },
+        ];
+
+        function carregarEstado() {
+            const saved = localStorage.getItem(STATE_KEY);
+            if (saved) { try { appState = JSON.parse(saved); } catch (e) { inicializarDemo(); } } else { inicializarDemo(); }
+            if (!appState.baseConhecimento || !appState.baseConhecimento.length) appState.baseConhecimento = [...baseInicial];
+            if (!appState.pecas || !appState.pecas.length) appState.pecas = [{ codigo: 'FC-450',
+                nome: 'Filtro Combustível', tipo: 'Filtro', modelo: 'John Deere', preco: 180,
+                localCompra: 'AgroParts' }, { codigo: 'FO-320', nome: 'Filtro Óleo', tipo: 'Filtro',
+                modelo: 'Universal', preco: 95, localCompra: 'Mecânica & Cia' }];
+            if (!appState.clientes || !appState.clientes.length) appState.clientes = [{ nome: 'João Silva',
+                propriedade: 'Fazenda São João', telefone: '(44) 99999-1234',
+            localizacao: 'Estrada Rural, Km 23' }, { nome: 'Maria Oliveira', propriedade: 'Sítio Boa Vista',
+                telefone: '(44) 98888-5678', localizacao: 'Rodovia BR-369, Km 45' }];
+            if (!appState.agenda) appState.agenda = [];
+            if (!appState.maquinas || !appState.maquinas.length) appState.maquinas = [{ marca: 'John Deere',
+                modelo: '5078E', ano: 2022, horas: 2500, categoria: 'trator', proprietario: 'João Silva',
+                id: Date.now() - 400000, ultimaManutencao: '2024-01-15' }, { marca: 'Case IH',
+                modelo: 'Axial-Flow 250', ano: 2021, horas: 1800, categoria: 'colheitadeira',
+                proprietario: 'Maria Oliveira', id: Date.now() - 300000, ultimaManutencao: '2024-03-20' }];
+            if (!appState.historico || !appState.historico.length) appState.historico = [{ maquina: 'John Deere 5078E',
+                servico: 'Troca de óleo e filtros', data: '2024-11-15', pecas: 'Filtro de óleo',
+            custo: 850 }, { maquina: 'Case IH Axial-Flow', servico: 'Substituição correia', data: '2024-10-28',
+                pecas: 'Correia dentada', custo: 2100 }];
+            atualizarStatusIA(!!appState.apiKey);
+            if (document.getElementById('apiKeyInput')) document.getElementById('apiKeyInput').value = appState
+            .apiKey || '';
+        }
+
+        function salvarEstado() { localStorage.setItem(STATE_KEY, JSON.stringify(appState));
+        atualizarContadores(); }
+
+        function inicializarDemo() {}
+
+        function atualizarContadores() {
+            const cm = document.getElementById('countMaquinas');
+            if (cm) cm.textContent = appState.maquinas.length;
+            const cc = document.getElementById('countClientes');
+            if (cc) cc.textContent = appState.clientes.length;
+            const ca = document.getElementById('countAgenda');
+            if (ca) ca.textContent = appState.agenda.filter(a => a.status === 'pendente').length;
+            const rm = document.getElementById('resumoMaquinas');
+            if (rm) rm.textContent = appState.maquinas.length;
+            const rh = document.getElementById('resumoManutencoes');
+            if (rh) rh.textContent = appState.historico.length;
+            const ra = document.getElementById('resumoAgenda');
+            if (ra) ra.textContent = appState.agenda.filter(a => a.status === 'pendente').length;
+        }
+
+        function atualizarStatusIA(conectada) {
+            const bar = document.getElementById('iaStatusBar');
+            if (bar) { bar.textContent = conectada ? '🧠 IA Conectada (Gemini)' : '🧠 IA Local (offline)';
+                bar.classList.toggle('conectado', conectada);
+                bar.classList.toggle('local', !conectada); }
+        }
+        let currentScreen = 'dashboard';
+
+        function navigateTo(screenName) {
+            document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+            const target = document.getElementById('screen-' + screenName);
+            if (target) { target.classList.add('active');
+                currentScreen = screenName; }
+            document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+            const navItem = document.querySelector(`.nav-item[data-screen="${screenName}"]`);
+            if (navItem) navItem.classList.add('active');
+            if (screenName === 'maquinas') renderizarMaquinas();
+            if (screenName === 'historico') renderizarHistorico();
+            if (screenName === 'pecas') renderizarPecas();
+            if (screenName === 'alertas') renderizarAlertas();
+            if (screenName === 'clientes') renderizarClientes();
+            if (screenName === 'agenda') renderizarAgenda();
+            if (screenName === 'basedados') renderizarBase();
+            if (screenName === 'recibo') prepararRecibo();
+            if (screenName === 'dashboard') atualizarContadores();
+        }
+
+        function mostrarToast(msg) {
+            const t = document.getElementById('toast');
+            t.textContent = msg;
+            t.classList.add('show');
+            clearTimeout(t._timeout);
+            t._timeout = setTimeout(() => t.classList.remove('show'), 2200);
+        }
+
+        function fecharModal(id) { document.getElementById(id).classList.remove('show'); }
+
+        function analisarDiagnostico() {
+            const texto = document.getElementById('diagnosticoTexto').value.trim().toLowerCase();
+            if (!texto || texto.length < 5) { mostrarToast('⚠️ Descreva melhor o problema.');
+                return; }
+            const resDiv = document.getElementById('resultadoDiagnostico');
+            resDiv.innerHTML = '<p style="color:var(--amarelo-claro);">⏳ Analisando...</p>';
+            setTimeout(() => {
+                const resultados = [];
+                appState.baseConhecimento.forEach(entry => {
+                    let score = 0;
+                    entry.sintomas.split(',').map(s => s.trim()).forEach(s => { if (texto.includes(s)) score +=
+                            s.length * 3; });
+                    if (entry.maquina && texto.includes(entry.maquina.toLowerCase())) score += 10;
+                    if (score > 0) resultados.push({ entry, score });
+                });
+                resultados.sort((a, b) => b.score - a.score);
+                const top = resultados.slice(0, 3);
+                if (top.length === 0) {
+                    resDiv.innerHTML =
+                        '<div class="result-block"><h4>🤔 Não encontrado</h4><p>Adicione este problema na Base de Conhecimento para melhorar a IA.</p></div>';
+                    return;
+                }
+                let html = '';
+                top.forEach((res, idx) => {
+                    const e = res.entry;
+                    html +=
+                        `<div class="result-block"><h4>🔍 ${idx+1}. ${e.categoria || 'Problema'}</h4><p><strong>Sintomas:</strong> ${e.sintomas}</p>${e.maquina ? `<p><strong>Máquina:</strong> ${e.maquina}</p>` : ''}`;
+                    e.causas.forEach((c, i) => {
+                        html +=
+                            `<div style="margin:6px 0;padding:8px;background:rgba(255,255,255,0.03);border-radius:8px;"><span class="card-badge badge-${e.probs[i] || 'media'}">${(e.probs[i]||'média').toUpperCase()}</span> <span style="color:#fff;">${c}</span><p>🛠️ ${e.solucoes[i] || 'Verificar'}</p>${e.pecas[i] ? `<span class="tag">${e.pecas[i]}</span>` : ''}</div>`;
+                    });
+                    html += '</div>';
+                });
+                html +=
+                    `<button class="btn btn-primary btn-sm" style="margin-top:8px;" onclick="salvarDiagnostico('${texto.replace(/'/g, "\\'")}')">💾 Salvar no Histórico</button>`;
+                resDiv.innerHTML = html;
+                mostrarToast('✅ Diagnóstico concluído!');
+            }, 600);
+        }
+
+        function salvarDiagnostico(txt) {
+            appState.historico.unshift({ maquina: 'Diagnóstico IA', servico: txt, data: new Date().toISOString().split(
+                    'T')[0], pecas: 'Verificar', custo: 0 });
+            salvarEstado();
+            mostrarToast('💾 Salvo no histórico!');
+        }
+        let recognition = null,
+            isListening = false;
+
+        function toggleVoice() {
+            if (!('webkitSpeechRecognition' in window)) { mostrarToast('⚠️ Voz não suportada.');
+                return; }
+            if (!recognition) {
+                const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+                recognition = new SR();
+                recognition.lang = 'pt-BR';
+                recognition.onresult = e => { document.getElementById('diagnosticoTexto').value = e.results[0][0]
+                        .transcript;
+                    stopVoice();
+                    analisarDiagnostico(); };
+                recognition.onerror = () => stopVoice();
+                recognition.onend = () => stopVoice();
+            }
+            if (isListening) { recognition.stop();
+                stopVoice(); } else { recognition.start();
+                document.getElementById('btnVoice').classList.add('listening');
+                isListening = true; }
+        }
+
+        function stopVoice() { document.getElementById('btnVoice').classList.remove('listening');
+            isListening = false; }
+
+        function renderizarBase() {
+            const busca = (document.getElementById('buscaBase')?.value || '').toLowerCase();
+            let arr = appState.baseConhecimento;
+            if (busca) arr = arr.filter(e => e.sintomas.toLowerCase().includes(busca) || e.categoria.toLowerCase()
+                .includes(busca) || (e.maquina && e.maquina.toLowerCase().includes(busca)));
+            document.getElementById('listaBase').innerHTML = arr.map((e, i) => {
+                const idx = appState.baseConhecimento.indexOf(e);
+                return `<div class="list-item" onclick="abrirModalBase(${idx})"><div class="list-icon icon-trator">📚</div><div class="list-info"><div class="list-name">${e.categoria || 'Sem categoria'}</div><div class="list-detail">${e.sintomas}</div></div><button class="delete-btn" onclick="event.stopPropagation();deletarBase(${idx})">🗑️</button></div>`;
+            }).join('');
+        }
+
+        function abrirModalBase(index = -1) {
+            document.getElementById('modalBase').classList.add('show');
+            if (index >= 0) {
+                const e = appState.baseConhecimento[index];
+                document.getElementById('baseSintomas').value = e.sintomas;
+                document.getElementById('baseMaquina').value = e.maquina || '';
+                document.getElementById('baseCategoria').value = e.categoria || '';
+                document.getElementById('baseCausas').value = e.causas.join('|');
+                document.getElementById('baseProbs').value = e.probs.join('|');
+                document.getElementById('baseSolucoes').value = e.solucoes.join('|');
+                document.getElementById('basePecas').value = e.pecas.join('|');
+                document.getElementById('baseEditIndex').value = index;
+            } else {
+                ['baseSintomas', 'baseMaquina', 'baseCategoria', 'baseCausas', 'baseProbs', 'baseSolucoes', 'basePecas']
+                .forEach(id => document.getElementById(id).value = '');
+                document.getElementById('baseEditIndex').value = '-1';
+            }
+        }
+
+        function salvarBase() {
+            const sintomas = document.getElementById('baseSintomas').value.trim();
+            if (!sintomas) { mostrarToast('⚠️ Informe os sintomas.');
+                return; }
+            const obj = {
+                sintomas,
+                maquina: document.getElementById('baseMaquina').value.trim(),
+                categoria: document.getElementById('baseCategoria').value.trim(),
+                causas: document.getElementById('baseCausas').value.split('|').map(s => s.trim()).filter(Boolean),
+                probs: document.getElementById('baseProbs').value.split('|').map(s => s.trim()).filter(Boolean),
+                solucoes: document.getElementById('baseSolucoes').value.split('|').map(s => s.trim()).filter(Boolean),
+                pecas: document.getElementById('basePecas').value.split('|').map(s => s.trim()).filter(Boolean)
+            };
+            const ei = parseInt(document.getElementById('baseEditIndex').value);
+            if (ei >= 0) appState.baseConhecimento[ei] = obj;
+            else appState.baseConhecimento.push(obj);
+            salvarEstado();
+            fecharModal('modalBase');
+            renderizarBase();
+            mostrarToast('✅ Base atualizada!');
+        }
+
+        function deletarBase(i) { if (confirm('Remover este conhecimento?')) { appState.baseConhecimento.splice(i, 1);
+                salvarEstado();
+                renderizarBase(); } }
+
+        function renderizarMaquinas(filtro = 'todos') {
+            let arr = appState.maquinas;
+            if (filtro !== 'todos') arr = arr.filter(m => m.categoria === filtro);
+            document.getElementById('listaMaquinas').innerHTML = arr.map(m => {
+                const i = appState.maquinas.indexOf(m);
+                return `<div class="list-item" onclick="abrirModalMaquina(${i})"><div class="list-icon icon-trator">🚜</div><div class="list-info"><div class="list-name">${m.marca} ${m.modelo}</div><div class="list-detail">Ano ${m.ano} • ${m.horas}h • ${m.proprietario}</div></div><button class="delete-btn" onclick="event.stopPropagation();deletarMaquina(${i})">🗑️</button></div>`;
+            }).join('');
+        }
+
+        function filtrarMaquinas(f) { renderizarMaquinas(f); }
+
+        function deletarMaquina(i) { if (confirm('Remover?')) { appState.maquinas.splice(i, 1);
+                salvarEstado();
+                renderizarMaquinas(); } }
+
+        function abrirModalMaquina(index = -1) {
+            document.getElementById('modalMaquina').classList.add('show');
+            if (index >= 0) {
+                const m = appState.maquinas[index];
+                document.getElementById('maqMarca').value = m.marca;
+                document.getElementById('maqModelo').value = m.modelo;
+                document.getElementById('maqAno').value = m.ano;
+                document.getElementById('maqHoras').value = m.horas;
+                document.getElementById('maqCategoria').value = m.categoria;
+                document.getElementById('maqProprietario').value = m.proprietario;
+                document.getElementById('maqEditIndex').value = index;
+            } else {
+                ['maqMarca', 'maqModelo', 'maqAno', 'maqHoras', 'maqProprietario'].forEach(id => document.getElementById(
+                    id).value = '');
+                document.getElementById('maqCategoria').value = 'trator';
+                document.getElementById('maqEditIndex').value = '-1';
+            }
+        }
+
+        function salvarMaquina() {
+            const marca = document.getElementById('maqMarca').value.trim(),
+                modelo = document.getElementById('maqModelo').value.trim();
+            if (!marca || !modelo) { mostrarToast('⚠️ Preencha marca e modelo.');
+                return; }
+            const obj = { marca, modelo, ano: parseInt(document.getElementById('maqAno').value) || 2024,
+                horas: parseInt(document.getElementById('maqHoras').value) || 0, categoria: document
+                .getElementById('maqCategoria').value, proprietario: document.getElementById('maqProprietario')
+                .value.trim(), id: Date.now(), ultimaManutencao: null };
+            const ei = parseInt(document.getElementById('maqEditIndex').value);
+            if (ei >= 0) { obj.id = appState.maquinas[ei].id;
+                obj.ultimaManutencao = appState.maquinas[ei].ultimaManutencao;
+                appState.maquinas[ei] = obj; } else appState.maquinas.push(obj);
+            salvarEstado();
+            fecharModal('modalMaquina');
+            renderizarMaquinas();
+            mostrarToast('✅ Salvo!');
+        }
+
+        function renderizarHistorico() {
+            document.getElementById('listaHistorico').innerHTML = appState.historico.map((h, i) => `
+        <div class="card"><div class="card-header"><span class="card-title">🔧 ${h.maquina}</span><span class="card-badge badge-info">${h.data}</span></div>
+        <div class="card-text"><strong>Serviço:</strong> ${h.servico}</div>
+        <div class="card-text"><strong>Peças:</strong> ${h.pecas || 'N/A'}</div>
+        <div class="card-text"><strong>Custo:</strong> R$ ${(h.custo||0).toFixed(2)}</div>
+        <button class="delete-btn" style="position:absolute;top:8px;right:8px;" onclick="deletarHistorico(${i})">🗑️</button></div>
+    `).join('');
+        }
+
+        function deletarHistorico(i) { if (confirm('Apagar?')) { appState.historico.splice(i, 1);
+                salvarEstado();
+                renderizarHistorico(); } }
+
+        function prepararRecibo() {
+            document.getElementById('recCliente').innerHTML = appState.clientes.map(c => `<option>${c.nome}</option>`)
+                .join('');
+            document.getElementById('recMaquina').innerHTML = '<option value="">— Nenhuma —</option>' + appState.maquinas
+                .map(m => `<option>${m.marca} ${m.modelo}</option>`).join('');
+            document.getElementById('recData').value = new Date().toISOString().split('T')[0];
+        }
+        let ultimoPDF = null;
+
+        function gerarRecibo() {
+            const cliente = document.getElementById('recCliente').value,
+                data = document.getElementById('recData').value,
+                desc = document.getElementById('recDescricao').value.trim(),
+                valor = parseFloat(document.getElementById('recValor').value) || 0,
+                pecas = document.getElementById('recPecas').value.trim();
+            if (!cliente || !desc || valor <= 0) { mostrarToast('⚠️ Preencha os campos obrigatórios.');
+                return; }
+            const { jsPDF } = window.jspdf;
+            const doc = new jsPDF();
+            doc.setFontSize(18);
+            doc.text("MECÂNICO RURAL IA", 105, 20, null, null, "center");
+            doc.setFontSize(12);
+            doc.text("Recibo de Prestação de Serviço", 105, 28, null, null, "center");
+            doc.setFontSize(10);
+            doc.text(`Data: ${data.split('-').reverse().join('/')}`, 20, 40);
+            doc.text(`Cliente: ${cliente}`, 20, 50);
+            doc.text(`Serviço: ${desc}`, 20, 60);
+            if (pecas) doc.text(`Peças: ${pecas}`, 20, 70);
+            doc.text(`Valor: R$ ${valor.toFixed(2)}`, 20, pecas ? 80 : 70);
+            doc.text("Assinatura: _________________", 20, pecas ? 95 : 85);
+            ultimoPDF = doc;
+            document.getElementById('btnCompartilharRecibo').style.display = 'block';
+            mostrarToast('✅ Recibo gerado!');
+        }
+        async function compartilharRecibo() {
+            if (!ultimoPDF) return;
+            const blob = ultimoPDF.output('blob');
+            const file = new File([blob], "recibo.pdf", { type: "application/pdf" });
+            if (navigator.share && navigator.canShare({ files: [file] })) { try { await navigator.share({ title: 'Recibo',
+                        files: [file] });
+                    mostrarToast('📤 Compartilhado!'); } catch (e) { ultimoPDF.save('recibo.pdf'); } } else { ultimoPDF
+                    .save('recibo.pdf');
+                mostrarToast('📥 PDF baixado!'); }
+        }
+
+        function renderizarPecas(busca = '') {
+            let arr = appState.pecas;
+            if (busca) { const b = busca.toLowerCase();
+                arr = arr.filter(p => p.codigo.toLowerCase().includes(b) || p.nome.toLowerCase().includes(b) || p
+                    .tipo.toLowerCase().includes(b) || p.modelo.toLowerCase().includes(b) || (p.localCompra || '')
+                    .toLowerCase().includes(b)); }
+            document.getElementById('listaPecas').innerHTML = arr.map((p) => {
+                const idx = appState.pecas.indexOf(p);
+                return `<div class="list-item" onclick="abrirModalPeca(${idx})"><div class="list-icon icon-trator">🔩</div><div class="list-info"><div class="list-name">${p.nome} <span style="color:var(--amarelo);">${p.codigo}</span></div><div class="list-detail">Tipo: ${p.tipo} • Modelo: ${p.modelo}</div><div style="color:var(--amarelo-claro);font-weight:700;">R$ ${p.preco.toFixed(2)}</div><div class="list-detail">🏪 ${p.localCompra||'N/A'}</div></div><button class="delete-btn" onclick="event.stopPropagation();deletarPeca(${idx})">🗑️</button></div>`;
+            }).join('');
+        }
+
+        function filtrarPecas() { renderizarPecas(document.getElementById('buscaPeca').value); }
+
+        function abrirModalPeca(index = -1) {
+            document.getElementById('modalPeca').classList.add('show');
+            if (index >= 0) {
+                const p = appState.pecas[index];
+                document.getElementById('pecaCodigo').value = p.codigo;
+                document.getElementById('pecaNome').value = p.nome;
+                document.getElementById('pecaTipo').value = p.tipo;
+                document.getElementById('pecaModelo').value = p.modelo;
+                document.getElementById('pecaPreco').value = p.preco;
+                document.getElementById('pecaLocal').value = p.localCompra || '';
+                document.getElementById('pecaEditIndex').value = index;
+            } else { ['pecaCodigo', 'pecaNome', 'pecaTipo', 'pecaModelo', 'pecaPreco', 'pecaLocal'].forEach(id =>
+                    document.getElementById(id).value = '');
+                document.getElementById('pecaEditIndex').value = '-1'; }
+        }
+
+        function salvarPeca() {
+            const cod = document.getElementById('pecaCodigo').value.trim(),
+                nome = document.getElementById('pecaNome').value.trim();
+            if (!cod || !nome) { mostrarToast('⚠️ Código e nome obrigatórios.');
+                return; }
+            const obj = { codigo: cod, nome, tipo: document.getElementById('pecaTipo').value.trim(),
+                modelo: document.getElementById('pecaModelo').value.trim(), preco: parseFloat(document
+                    .getElementById('pecaPreco').value) || 0, localCompra: document.getElementById('pecaLocal')
+                    .value.trim() };
+            const ei = parseInt(document.getElementById('pecaEditIndex').value);
+            if (ei >= 0) appState.pecas[ei] = obj;
+            else appState.pecas.push(obj);
+            salvarEstado();
+            fecharModal('modalPeca');
+            renderizarPecas(document.getElementById('buscaPeca').value);
+            mostrarToast('✅ Peça salva!');
+        }
+
+        function deletarPeca(i) { if (confirm('Remover?')) { appState.pecas.splice(i, 1);
+                salvarEstado();
+                renderizarPecas(document.getElementById('buscaPeca').value); } }
+
+        function gerarAlertas() {
+            const agora = new Date();
+            const alertas = [];
+            appState.maquinas.forEach((m, i) => {
+                let d = 365;
+                if (m.ultimaManutencao) d = Math.floor((agora - new Date(m.ultimaManutencao + 'T00:00:00')) /
+                    86400000);
+                if (d > 90) alertas.push({ maquina: `${m.marca} ${m.modelo}`, tipo: 'Troca de óleo', dias: d,
+                    urgencia: d > 150 ? 'alta' : 'media', maquinaIndex: i });
+                if (m.horas > 2000 && m.horas % 1000 < 200) alertas.push({ maquina: `${m.marca} ${m.modelo}`,
+                    tipo: 'Revisão preventiva', horas: m.horas, urgencia: 'media', maquinaIndex: i });
+            });
+            return alertas;
+        }
+
+        function renderizarAlertas() {
+            const a = gerarAlertas();
+            document.getElementById('listaAlertas').innerHTML = a.map(a => `
+        <div class="card"><div class="card-header"><span class="card-title">⚠️ ${a.maquina}</span><span class="card-badge badge-${a.urgencia}">${a.urgencia.toUpperCase()}</span></div>
+        <div class="card-text">${a.tipo} ${a.dias ? `(~${a.dias} dias)` : `(${a.horas}h)`}</div>
+        <button class="btn btn-primary btn-xs" onclick="concluirAlerta(${a.maquinaIndex})">✅ Feito</button></div>
+    `).join('');
+        }
+
+        function concluirAlerta(i) { if (i >= 0) { appState.maquinas[i].ultimaManutencao = new Date().toISOString()
+                .split('T')[0];
+                salvarEstado();
+                renderizarAlertas(); } }
+
+        function renderizarClientes() {
+            document.getElementById('listaClientes').innerHTML = appState.clientes.map((c, i) => `
+        <div class="list-item" onclick="abrirModalCliente(${i})"><div class="list-icon icon-pulverizador">👨‍🌾</div><div class="list-info"><div class="list-name">${c.nome}</div><div class="list-detail">🏠 ${c.propriedade}</div><div class="list-detail">📞 ${c.telefone}</div></div><button class="delete-btn" onclick="event.stopPropagation();deletarCliente(${i})">🗑️</button></div>
+    `).join('');
+        }
+
+        function abrirModalCliente(index = -1) {
+            document.getElementById('modalCliente').classList.add('show');
+            if (index >= 0) { const c = appState.clientes[index];
+                document.getElementById('cliNome').value = c.nome;
+                document.getElementById('cliPropriedade').value = c.propriedade;
+                document.getElementById('cliTelefone').value = c.telefone;
+                document.getElementById('cliLocalizacao').value = c.localizacao;
+                document.getElementById('cliEditIndex').value = index; } else { ['cliNome', 'cliPropriedade',
+                    'cliTelefone', 'cliLocalizacao'
+                ].forEach(id => document.getElementById(id).value = '');
+                document.getElementById('cliEditIndex').value = '-1'; }
+        }
+
+        function salvarCliente() {
+            const n = document.getElementById('cliNome').value.trim();
+            if (!n) { mostrarToast('⚠️ Nome obrigatório.');
+                return; }
+            const obj = { nome: n, propriedade: document.getElementById('cliPropriedade').value.trim(),
+                telefone: document.getElementById('cliTelefone').value.trim(), localizacao: document
+                .getElementById('cliLocalizacao').value.trim() };
+            const ei = parseInt(document.getElementById('cliEditIndex').value);
+            if (ei >= 0) appState.clientes[ei] = obj;
+            else appState.clientes.push(obj);
+            salvarEstado();
+            fecharModal('modalCliente');
+            renderizarClientes();
+            mostrarToast('✅ Salvo!');
+        }
+
+        function deletarCliente(i) { if (confirm('Remover?')) { appState.clientes.splice(i, 1);
+                salvarEstado();
+                renderizarClientes(); } }
+
+        function renderizarAgenda() {
+            const p = appState.agenda.filter(a => a.status === 'pendente').sort((a, b) => (a.data + a.hora).localeCompare(
+                b.data + b.hora));
+            const c = appState.agenda.filter(a => a.status === 'concluido').sort((a, b) => (a.data + a.hora).localeCompare(
+                b.data + b.hora));
+            let h = p.length ? '<div class="section-title">📅 Pendentes</div>' : '';
+            h += p.map(a => { const i = appState.agenda.indexOf(a); return `<div class="card"><div class="card-header"><span class="card-title">👨‍🌾 ${a.cliente}</span><span class="card-badge badge-pendente">PENDENTE</span></div><div class="card-text">📆 ${a.data.split('-').reverse().join('/')} às ${a.hora}</div><div class="card-text">🚜 ${a.maquina||'N/A'}</div><div class="card-text">📝 ${a.observacoes||''}</div><div style="display:flex;gap:6px;margin-top:8px;"><button class="btn btn-success btn-xs" onclick="concluirAgendamento(${i})">✅</button><button class="btn btn-danger btn-xs" onclick="deletarAgendamento(${i})">🗑️</button></div></div>`; })
+                .join('');
+            h += c.length ? '<div class="section-title">✅ Concluídos</div>' : '';
+            h += c.map(a =>
+                `<div class="card" style="opacity:0.7;"><div class="card-header"><span class="card-title">👨‍🌾 ${a.cliente}</span><span class="card-badge badge-success">CONCLUÍDO</span></div><div class="card-text">📆 ${a.data.split('-').reverse().join('/')} às ${a.hora}</div></div>`
+                ).join('');
+            document.getElementById('listaAgenda').innerHTML = h;
+        }
+
+        function abrirModalAgendamento(index = -1) {
+            document.getElementById('modalAgendamento').classList.add('show');
+            document.getElementById('agdCliente').innerHTML = appState.clientes.map(c => `<option>${c.nome}</option>`)
+                .join('');
+            document.getElementById('agdMaquina').innerHTML = '<option value="">— Nenhuma —</option>' + appState.maquinas
+                .map(m => `<option>${m.marca} ${m.modelo}</option>`).join('');
+            if (index >= 0) { const a = appState.agenda[index];
+                document.getElementById('agdData').value = a.data;
+                document.getElementById('agdHora').value = a.hora;
+                document.getElementById('agdCliente').value = a.cliente;
+                document.getElementById('agdMaquina').value = a.maquina || '';
+                document.getElementById('agdObservacoes').value = a.observacoes || '';
+                document.getElementById('agdEditIndex').value = index; } else { document.getElementById('agdData').value =
+                    new Date().toISOString().split('T')[0];
+                document.getElementById('agdHora').value = '08:00';
+                document.getElementById('agdEditIndex').value = '-1'; }
+        }
+
+        function salvarAgendamento() {
+            const obj = { id: Date.now(), data: document.getElementById('agdData').value,
+                hora: document.getElementById('agdHora').value, cliente: document.getElementById('agdCliente')
+                .value, maquina: document.getElementById('agdMaquina').value, observacoes: document
+                    .getElementById('agdObservacoes').value.trim(), status: 'pendente' };
+            const ei = parseInt(document.getElementById('agdEditIndex').value);
+            if (ei >= 0) { obj.id = appState.agenda[ei].id;
+                obj.status = appState.agenda[ei].status;
+                appState.agenda[ei] = obj; } else appState.agenda.push(obj);
+            salvarEstado();
+            fecharModal('modalAgendamento');
+            renderizarAgenda();
+            mostrarToast('✅ Agendado!');
+        }
+
+        function concluirAgendamento(i) { if (confirm('Concluir?')) { appState.agenda[i].status = 'concluido';
+                salvarEstado();
+                renderizarAgenda(); } }
+
+        function deletarAgendamento(i) { if (confirm('Apagar?')) { appState.agenda.splice(i, 1);
+                salvarEstado();
+                renderizarAgenda(); } }
+
+        function salvarApiKey() { const key = document.getElementById('apiKeyInput').value.trim(); if (!key) { mostrarToast(
+                '⚠️ Cole sua chave.');
+                return; } appState.apiKey = key;
+            salvarEstado();
+            atualizarStatusIA(true);
+            mostrarToast('🔑 Chave salva!'); }
+
+        function removerApiKey() { appState.apiKey = '';
+            document.getElementById('apiKeyInput').value = '';
+            salvarEstado();
+            atualizarStatusIA(false);
+            mostrarToast('🗑️ Chave removida.'); }
+
+        function limparDados() { if (confirm('Limpar TODOS os dados?')) { localStorage.removeItem(STATE_KEY);
+                inicializarDemo();
+                carregarEstado();
+                navigateTo('dashboard');
+                mostrarToast('🗑️ Dados resetados.'); } }
+
+        function init() {
+            carregarEstado();
+            navigateTo('dashboard');
+            renderizarPecas();
+            renderizarBase();
+            document.querySelectorAll('.modal-overlay').forEach(m => m.addEventListener('click', function(e) { if (e
+                    .target === this) this.classList.remove('show'); }));
+        }
+        document.addEventListener('DOMContentLoaded', init);
+    </script>
+</body>
+</html>
